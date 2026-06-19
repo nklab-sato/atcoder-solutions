@@ -35,17 +35,19 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# テストを実行し、余計なログを削ぎ落として AC/WA/TLE 等だけを見やすく抽出する
-oj t -c "$OUT_PATH" -d "$TEST_DIR" 2>&1 | awk -v cnum="$CONTEST_NUM" -v pnum="$FILENAME_NOEXT" '
+# テストを実行し、詳細ログを一時ファイルに保存しつつ結果を解析
+LOG_FILE="/tmp/oj_test_last.log"
+
+# --ignore-spaces-and-newlines を追加して末尾の空白/改行を無視
+oj t -c "$OUT_PATH" -d "$TEST_DIR" --ignore-spaces-and-newlines > "$LOG_FILE" 2>&1
+TEST_RESULT=${PIPESTATUS[0]}
+
+# 1行サマリーの表示
+cat "$LOG_FILE" | awk -v cnum="$CONTEST_NUM" -v pnum="$FILENAME_NOEXT" '
 /^\[INFO\] sample-/ {
-    # "sample-1" の "-" で文字を分割し、後ろの数字(1)を取り出す
     split($0, arr, "-");
     snum = arr[2];
-    
-    # 445-A-1 のようなラベルを作成
     label = cnum "-" pnum "-" snum;
-    
-    # 左詰めで表示（幅は適宜調整可能）
     printf "%-10s : ", label;
 }
 /^\[SUCCESS\] AC/ { print "\033[32mAC\033[0m"; }
@@ -55,5 +57,9 @@ oj t -c "$OUT_PATH" -d "$TEST_DIR" 2>&1 | awk -v cnum="$CONTEST_NUM" -v pnum="$F
 /^\[FAILURE\] MLE/{ print "\033[31mMLE\033[0m"; }
 '
 
-# ojコマンドの本来の終了コード（正解なら0、間違いがあれば1）をキャプチャ
-TEST_RESULT=${PIPESTATUS[0]}
+# もしテストが落ちていたら（終了コードが0以外なら）、詳細なDiffやエラー内容を表示
+if [ $TEST_RESULT -ne 0 ]; then
+    echo -e "\n\033[31m--- Failure Details ---\033[0m"
+    # [INFO] や [SUCCESS] などの不要な一行ログは除外し、実際のDiffやエラーメッセージだけを抽出
+    grep -E -v '^\[INFO\]|^\[SUCCESS\] AC' "$LOG_FILE"
+fi
