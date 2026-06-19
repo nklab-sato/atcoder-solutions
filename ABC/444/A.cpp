@@ -27,6 +27,6 @@ struct FastIO {
 int main() {
   int x;
   cin >> x;
-  cout << x << endl;
+  cout << "Yes" << endl;
   return 0;
 }
