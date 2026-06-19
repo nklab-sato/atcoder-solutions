@@ -24,7 +24,28 @@
                 "kind": "build",
                 "isDefault": true
             },
-            "detail": "Generated task by Debugger."
+            "detail": "実行ファイルを /tmp/ フォルダに一時作成します"
+        },
+        {
+            "label": "AtCoder サンプル自動テスト",
+            "type": "shell",
+            "command": "${workspaceFolder}/test_runner.sh",
+            "args": [
+                "${file}"
+            ],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "clear": true,
+                "showReuseMessage": false
+            },
+            "detail": "現在の問題のサンプルを取得してテストを実行します"
         }
     ]
 }
