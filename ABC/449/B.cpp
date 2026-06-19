@@ -25,8 +25,22 @@ struct FastIO {
 } fastio_init;
 
 int main() {
-  int x;
-  cin >> x;
-  cout << x << endl;
+  int h,w,q;
+  cin >> h >> w >> q;
+  rep(_, q){
+    int a,b,ans;
+    cin >> a >> b;
+    switch(a){
+      case 1:
+      ans=b*w;
+      h-=b;
+      break;
+      case 2:
+      ans=b*h;
+      w-=b;
+      break;
+    }
+    cout << ans << endl;
+  }
   return 0;
 }

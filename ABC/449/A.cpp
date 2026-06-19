@@ -25,8 +25,11 @@ struct FastIO {
 } fastio_init;
 
 int main() {
-  int x;
+  double x;
   cin >> x;
-  cout << x << endl;
+  x/=2.0;
+  const double PI = acos(-1);
+  cout << fixed << setprecision(15);
+  cout << x*x*PI << endl;
   return 0;
 }
