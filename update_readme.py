@@ -27,8 +27,11 @@ def fetch_submissions(user_id):
     """AtCoder ProblemsのAPIからユーザーの全提出履歴を取得します"""
     url = f"https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user={user_id}&from=0"
     try:
-        # API制限を回避するためUser-Agentを設定
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        headers = {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 (Bot by https://github.com/nklab-sato/atcoder-solutions)'
+        }
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req) as response:
             return json.loads(response.read().decode('utf-8'))
     except Exception as e:
