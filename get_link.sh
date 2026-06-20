@@ -1,0 +1,45 @@
+#!/bin/bash
+export PATH="$HOME/.local/bin:$PATH"
+
+# ファイルパスからコンテスト番号と問題番号を抽出
+FILE_PATH="$1"
+BASENAME=$(basename "$FILE_PATH")
+FILENAME_NOEXT="${BASENAME%.*}"     
+PROB_LOWER="${FILENAME_NOEXT,,}"    
+DIR_PATH=$(dirname "$FILE_PATH")    
+CONTEST_NUM=$(basename "$DIR_PATH") 
+
+# URLの生成
+CONTEST_ID="abc${CONTEST_NUM}"
+TASK_ID="${CONTEST_ID}_${PROB_LOWER}"
+URL="https://atcoder.jp/contests/${CONTEST_ID}/tasks/${TASK_ID}"
+
+# クリップボードへコピー
+if command -v clip.exe >/dev/null 2>&1; then
+    echo -n "$URL" | clip.exe
+elif command -v xclip >/dev/null 2>&1; then
+    echo -n "$URL" | xclip -selection clipboard
+fi
+
+# Chromeをアプリモードで開く (WSL / Linux 対応)
+CHROME_WSL="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+
+if [ -f "$CHROME_WSL" ]; then
+    "$CHROME_WSL" --app="$URL" >/dev/null 2>&1 &
+elif command -v google-chrome >/dev/null 2>&1; then
+    google-chrome --app="$URL" >/dev/null 2>&1 &
+elif command -v google-chrome-stable >/dev/null 2>&1; then
+    google-chrome-stable --app="$URL" >/dev/null 2>&1 &
+else
+    # Chromeが見つからない場合のフォールバック (標準ブラウザ)
+    if command -v wslview >/dev/null 2>&1; then
+        wslview "$URL"
+    elif command -v explorer.exe >/dev/null 2>&1; then
+        explorer.exe "$URL"
+    elif command -v xdg-open >/dev/null 2>&1; then
+        xdg-open "$URL" >/dev/null 2>&1
+    fi
+fi
+
+# ターミナルへの出力
+echo -e "\033[4;34m$URL\033[0m"
