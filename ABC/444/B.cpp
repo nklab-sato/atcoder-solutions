@@ -25,8 +25,18 @@ struct FastIO {
 } fastio_init;
 
 int main() {
-  int x;
-  cin >> x;
-  cout << x << endl;
+  int n, k;
+  int ans=0;
+  cin >> n >> k;
+  rep(i, n){
+    int tmp = i+1;
+    int wa = 0;
+    while(tmp!=0){
+      wa += tmp%10;
+      tmp/=10;
+    }
+    if(wa==k) ans++;
+  }
+  cout << ans << endl;
   return 0;
 }

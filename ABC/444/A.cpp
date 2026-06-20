@@ -23,10 +23,11 @@ const ld PI = acosl(-1.0L);
 struct FastIO {
   FastIO() { ios::sync_with_stdio(false); cin.tie(nullptr); }
 } fastio_init;
-
+// 1
 int main() {
-  int x;
-  cin >> x;
-  cout << "Yes" << endl;
+  char x1,x2,x3;
+  cin >> x1 >> x2 >> x3;
+  if(x1==x2 && x2==x3) cout << "Yes" << endl;
+  else cout << "No" << endl;
   return 0;
 }
