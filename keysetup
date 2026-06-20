@@ -1,0 +1,31 @@
+[
+    {
+        "key": "f4",
+        "command": "runCommands",
+        "args": {
+            "commands": [
+                "workbench.action.files.save",
+                {
+                    "command": "workbench.action.terminal.sendSequence",
+                    "args": {
+                        "text": "${workspaceFolder}/test_runner.sh ${file}\u000D"
+                    }
+                }
+            ]
+        },
+        "when": "editorTextFocus && editorLangId == 'cpp'"
+    },
+    {
+        "key": "f6",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+            "text": "${workspaceFolder}/get_link.sh ${file}\u000D"
+        },
+        "when": "editorTextFocus && editorLangId == 'cpp'"
+    },
+    {
+        "key": "f7",
+        "command": "workbench.action.tasks.runTask",
+        "args": "ABC環境セットアップ"
+    }
+]
