@@ -27,28 +27,53 @@ struct FastIO {
 int main() {
   int n, m;
   cin >> n >> m;
-  vector<pair<int,pii>> array;
-  rep(i, n){
-    int a,d,b;
-    cin >> a >> d >> b;
-    array.pb({d,{a,b}});
+
+  vector<int> A(n), D(n), B(n);
+  // events[d] には、d日目に色が変化する鳥のインデックスを格納する
+  vector<vector<int>> events(m + 1);
+
+  vector<int> cnt(n + 1, 0); // 各色が現在何羽いるかをカウントする配列
+  int ans = 0;               // 現在存在する色の種類数
+
+  // 入力の受け取りと初期状態の構築
+  for (int i = 0; i < n; i++) {
+    cin >> A[i] >> D[i] >> B[i];
+    
+    // 最初はすべての鳥が色 A[i] だとしてカウント
+    if (cnt[A[i]] == 0) {
+      ans++; // 初めて登場した色なら種類数を+1
+    }
+    cnt[A[i]]++;
+    
+    // 色の変化を予定として登録 (D[i] は 1 以上 M 以下)
+    events[D[i]].push_back(i);
   }
-  sort(all(array));
-  for(int i=1;i<=m;i++){
-    vector<int> tmp;
-    int u=0;
-    while(u!=n && array[u].fi<=i){
-      tmp.pb(array[u].se.se);
-      u++;
-    }
-    if(u!=n){
-      for(int v=u;v<array.size();v++){
-        tmp.pb(array[v].se.fi);
+
+  // 1日目からM日目までシミュレーション
+  for (int d = 1; d <= m; d++) {
+    // d日目に色が変化する鳥についてのみ処理
+    for (int i : events[d]) {
+      int old_color = A[i];
+      int new_color = B[i];
+
+      // 色が変わらない場合はスキップ（A_i = B_i の場合の最適化）
+      if (old_color == new_color) continue;
+
+      // 古い色を減らす
+      cnt[old_color]--;
+      if (cnt[old_color] == 0) {
+        ans--; // その色の鳥がいなくなったら種類数を-1
       }
+
+      // 新しい色を増やす
+      if (cnt[new_color] == 0) {
+        ans++; // その色が新たに登場したら種類数を+1
+      }
+      cnt[new_color]++;
     }
-    sort(all(tmp));
-    tmp.erase(unique(all(tmp)), tmp.end());
-    cout << tmp.size() << endl;
+    
+    // d日目の結果を出力
+    cout << ans << "\n";
   }
   return 0;
 }
