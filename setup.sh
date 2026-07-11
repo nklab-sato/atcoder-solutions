@@ -27,6 +27,7 @@ template<class T> using V = vector<T>;
 #define all(x) (x).begin(), (x).end()
 #define rall(x) (x).rbegin(), (x).rend()
 #define sz(x) int((x).size())
+#define YN(cond) cout << ((cond) ? "Yes" : "No") << '\n'
 #define pb push_back
 #define em emplace_back
 #define fi first
