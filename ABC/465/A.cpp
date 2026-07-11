@@ -11,6 +11,7 @@ template<class T> using V = vector<T>;
 #define all(x) (x).begin(), (x).end()
 #define rall(x) (x).rbegin(), (x).rend()
 #define sz(x) int((x).size())
+#define YN(cond) cout << ((cond) ? "Yes" : "No") << '\n'
 #define pb push_back
 #define em emplace_back
 #define fi first
@@ -27,7 +28,6 @@ struct FastIO {
 int main() {
   int a,b;
   cin >> a >> b;
-  if(a>b*2/3.0) cout << "Yes" << endl;
-  else cout << "No" << endl;
+  YN(a>b*2/3.0);
   return 0;
 }
