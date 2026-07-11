@@ -17,11 +17,7 @@
     },
     {
         "key": "f5",
-        "command": "-workbench.action.debug.start"
-    },
-    {
-        "key": "f5",
-        "command": "workbench.action.debug.run"
+        "command": "workbench.action.debug.start"
     },
     {
         "key": "f6",
