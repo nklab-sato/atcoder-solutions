@@ -16,6 +16,14 @@
         "when": "editorTextFocus && editorLangId == 'cpp'"
     },
     {
+        "key": "f5",
+        "command": "-workbench.action.debug.start"
+    },
+    {
+        "key": "f5",
+        "command": "workbench.action.debug.run"
+    },
+    {
         "key": "f6",
         "command": "workbench.action.terminal.sendSequence",
         "args": {
