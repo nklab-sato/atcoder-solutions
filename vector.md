@@ -14,6 +14,31 @@
 
 例で使うマクロの意味：`pb`=`push_back`、`em`=`emplace_back`、`fi`/`se`=`pair`の`first`/`second`、`all(x)`=`x.begin(), x.end()`、`rall(x)`=`x.rbegin(), x.rend()`、`sz(x)`=`int(x.size())`。
 
+## `V<T>` の使い方
+
+`V<T>` は `vector<T>` を短く書くためのテンプレートエイリアス。`vi`や`vpii`のように名前が決まっていない型のvectorを作りたいときに使う。
+
+```cpp
+V<int> v(n);          // vector<int> v(n); と同じ（viと書けるならviの方が短い）
+V<double> v(n);       // vector<double> v(n);（小数を扱いたいとき）
+V<string> v(n);       // vector<string> v(n);（文字列のリスト）
+V<char> v(n);         // vector<char> v(n);
+V<bool> v(n);         // vector<bool> v(n);（ただし特殊化されており、参照が取れない点に注意）
+V<pii> v(n);          // vector<pair<int,int>> v(n); と同じ（vpiiと書ける場合はvpiiの方が短い）
+V<V<int>> v(n);       // vector<vector<int>> v(n); と同じ（vviと書ける場合はvviの方が短い）
+```
+
+**使い分けの目安：**
+- `int`のvector→`vi`、`ll`のvector→`vll`、`pii`のvector→`vpii`のように、テンプレートに**専用の短縮名がある型**はそちらを優先する
+- `double`, `string`, `char`, `bool`, 独自の`struct`など、専用の短縮名が**ない型**のvectorを作るときに`V<T>`を使う
+
+```cpp
+struct Edge { int to; ll cost; };
+V<Edge> edges(m);      // 独自構造体のvectorも V<T> で簡潔に書ける
+```
+
+計算量：`V<T> v(n)`の初期化は他のvectorと同様 $O(n)$（各要素のデフォルト構築コストが$O(1)$の場合）。
+
 ---
 
 ## 1. 宣言・初期化
