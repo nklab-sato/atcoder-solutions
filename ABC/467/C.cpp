@@ -55,19 +55,18 @@ int main() {
   cin >> A;
   cin >> B;
   copy(A.begin(), A.end(), C.begin());
-  int ans1=0, ans2=0;
+  int ans1=0, ans2=1;
   rep(i, n-1){
     if((A[i]+A[i+1])%m!=B[i]){
       ans1++;
-      if(i==0 && (A[i+2]+A[i+1])%m==B[i]) A[i]++;
-      else A[i+1]++;
+      A[i+1]++;
     }
   }
-  for(int i=n-1;i>0;--i){
-    if((C[i]+C[i-1])%m!=B[i-1]){
+  C[0]++;
+  rep(i, n-1){
+    if((C[i]+C[i+1])%m!=B[i]){
       ans2++;
-      if(i==n-1 && (C[i-2]+C[i-1])%m==B[i-2]) C[i]++;
-      else C[i-1]++;
+      C[i+1]++;
     }
   }
   cout << min(ans1,ans2) << endl;
