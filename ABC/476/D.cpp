@@ -57,49 +57,42 @@ int main() {
   vll b(m);
   cin >> b;
   sort(all(b));
-  ll ans1 = 0;
-  ll point = 0;
-  ll x1=x;
-  ll y1=y;
-  while(sz(b)>ans1 && b[ans1] <= k*y1){
-    y1-=(b[ans1]+k)/k;
-    x1+=k*((b[ans1]+k)/k)-b[ans1];
-    ans1++;
+  // Aの累積和を計算（二分探索用）
+  // sum_a[i] = Aを安い方からi個買うときの合計金額
+  vector<ll> sum_a(n + 1, 0);
+  for(int i = 0; i < n; ++i) {
+    sum_a[i + 1] = sum_a[i] + a[i];
   }
-  while(sz(a)>point && a[point] <= x1){
-    x1-=a[point];
-    ans1++;
-    point++;
-  }
-  struct kane { int daikin; int otsuri; };
-  vector<kane> tsuri(m);
-  rep(i, m){
-    tsuri[i].daikin=b[i];
-    tsuri[i].otsuri=b[i]%k;
-  }
-  sort(tsuri.begin(), tsuri.end(), [](const kane& a, const kane& b) {
-    return a.otsuri > b.otsuri;
-  });
-  ll ans2 = 0;
-  point = 0;
-  while(sz(b)>point && tsuri[point].daikin > k*y){
-    point++;
-  }
-  while(sz(b)>point && tsuri[point].daikin <= k*y){
-    y-=(tsuri[point].daikin+k)/k;
-    x+=tsuri[point].otsuri;
-    ans2++;
-    point++;
-    while(sz(b)>point && tsuri[point].daikin > k*y){
-      point++;
+  
+  ll ans = 0;
+  ll current_b_sum = 0;   // Bをi個買った時の合計金額
+  ll current_y_used = 0;  // Bをi個買った時に消費したKドル紙幣の枚数
+  
+  // Bを 0個 〜 m個 買う場合を全探索
+  for(int i = 0; i <= m; ++i) {
+    if (i > 0) {
+      current_b_sum += b[i - 1];
+      current_y_used += (b[i - 1] + k - 1) / k;
     }
+    
+    // Kドル紙幣の必要枚数がYを超えたら、これ以上Bは買えないのでループを抜ける
+    if (current_y_used > y) break;
+    
+    // AとBの合計金額の上限は X + K * Y
+    ll total_money = x + k * y;
+    
+    if (current_b_sum > total_money) break; // Bだけで予算オーバーの場合
+    
+    // Aに使える残りのお金
+    ll rem_money = total_money - current_b_sum;
+    
+    // 残りのお金でAを最大何個買えるかを二分探索で求める
+    // upper_boundで rem_money を超える最初のイテレータを探し、インデックスを計算
+    ll a_cnt = upper_bound(sum_a.begin(), sum_a.end(), rem_money) - sum_a.begin() - 1;
+    
+    // Bの個数(i) + Aの個数(a_cnt) の最大値を更新
+    ans = max(ans, (ll)i + a_cnt);
   }
-  point=0;
-  while(sz(a)>point && a[point] <= x){
-    x-=a[point];
-    ans2++;
-    point++;
-  }
-  cout << max(ans1, ans2) << endl;
+  cout << ans << endl;
   return 0;
 }
