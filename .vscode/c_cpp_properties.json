@@ -4,8 +4,7 @@
             "name": "Linux",
             "includePath": [
                 "${workspaceFolder}/ac-library/",
-                "${workspaceFolder}/**",
-                "/usr/include/x86_64-linux-gnu/c++/13"
+                "${workspaceFolder}/**"
             ],
             "defines": [],
             "compilerPath": "/usr/bin/gcc",
