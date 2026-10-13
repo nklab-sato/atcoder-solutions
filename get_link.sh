@@ -1,17 +1,30 @@
 #!/bin/bash
 export PATH="$HOME/.local/bin:$PATH"
 
-# ファイルパスからコンテスト番号と問題番号を抽出
+# ファイルパスからコンテスト種別・番号・問題番号を抽出
 FILE_PATH="$1"
 BASENAME=$(basename "$FILE_PATH")
-FILENAME_NOEXT="${BASENAME%.*}"     
-PROB_LOWER="${FILENAME_NOEXT,,}"    
-DIR_PATH=$(dirname "$FILE_PATH")    
-CONTEST_NUM=$(basename "$DIR_PATH") 
+FILENAME_NOEXT="${BASENAME%.*}"
+PROB_LOWER="${FILENAME_NOEXT,,}"
+DIR_PATH=$(dirname "$FILE_PATH")
+CONTEST_NUM=$(basename "$DIR_PATH")
+CONTEST_TYPE=$(basename "$(dirname "$DIR_PATH")")   # ABC / PAST
 
 # URLの生成
-CONTEST_ID="abc${CONTEST_NUM}"
-TASK_ID="${CONTEST_ID}_${PROB_LOWER}"
+case "${CONTEST_TYPE^^}" in
+    ABC)
+        CONTEST_ID="abc${CONTEST_NUM}"
+        TASK_ID="${CONTEST_ID}_${PROB_LOWER}"
+        ;;
+    PAST)
+        CONTEST_ID="past${CONTEST_NUM}-open"
+        TASK_ID="past${CONTEST_NUM}_${PROB_LOWER}"
+        ;;
+    *)
+        echo -e "\033[31m未対応のフォルダです: ${CONTEST_TYPE}\033[0m"
+        exit 1
+        ;;
+esac
 URL="https://atcoder.jp/contests/${CONTEST_ID}/tasks/${TASK_ID}"
 
 # クリップボードへコピー

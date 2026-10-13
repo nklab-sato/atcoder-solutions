@@ -1,18 +1,38 @@
 #!/bin/bash
 
+usage() {
+    echo "Usage: ./setup.sh <Contest>"
+    echo "  ABC : ./setup.sh 445     (または abc445)"
+    echo "  PAST: ./setup.sh past24"
+    exit 1
+}
+
 # コンテスト番号が入力されているかチェック
 if [ -z "$1" ]; then
-    echo "Usage: ./setup.sh <Contest Number> (e.g., ./setup.sh 445)"
-    exit 1
+    usage
 fi
 
-CONTEST_NUM=$1
-DIR_PATH="$HOME/atcoder/ABC/$CONTEST_NUM"
+ARG_LOWER="${1,,}"
+
+# 引数からコンテスト種別・番号・作成する問題を決める
+if [[ "$ARG_LOWER" =~ ^past([0-9]+)$ ]]; then
+    CONTEST_TYPE="PAST"
+    CONTEST_NUM="${BASH_REMATCH[1]}"
+    PROBS=(A B C D E F G H I J K L M N O)
+elif [[ "$ARG_LOWER" =~ ^(abc)?([0-9]+)$ ]]; then
+    CONTEST_TYPE="ABC"
+    CONTEST_NUM="${BASH_REMATCH[2]}"
+    PROBS=(A B C)
+else
+    usage
+fi
+
+DIR_PATH="$HOME/atcoder/$CONTEST_TYPE/$CONTEST_NUM"
 
 # ディレクトリの作成
 mkdir -p "$DIR_PATH"
 
-# テンプレートの定義 (ここに先ほどのテンプレをそのまま入れます)
+# テンプレートの定義
 TEMPLATE=$(cat << 'EOF'
 #include <bits/stdc++.h>
 using namespace std;
@@ -73,8 +93,8 @@ int main() {
 EOF
 )
 
-# A~F 問題のファイルを作成し、テンプレートを書き込む
-for prob in A B C; do
+# 問題ファイルを作成し、テンプレートを書き込む
+for prob in "${PROBS[@]}"; do
     FILE_PATH="$DIR_PATH/$prob.cpp"
     # すでにファイルが存在する場合は上書きしない（安全対策）
     if [ ! -f "$FILE_PATH" ]; then
@@ -85,7 +105,7 @@ for prob in A B C; do
     fi
 done
 
-echo -e "\033[36m=== Setup Complete: ABC$CONTEST_NUM ===\033[0m"
+echo -e "\033[36m=== Setup Complete: ${CONTEST_TYPE}${CONTEST_NUM} ===\033[0m"
 
 # VS CodeでA.cppを自動的に開く
 if command -v code >/dev/null 2>&1; then

@@ -4,19 +4,33 @@ export PATH="$HOME/.local/bin:$PATH"
 # VS Codeから渡されるファイルのフルパス
 FILE_PATH="$1"
 BASENAME=$(basename "$FILE_PATH")
-FILENAME_NOEXT="${BASENAME%.*}"     
-PROB_LOWER="${FILENAME_NOEXT,,}"    
-DIR_PATH=$(dirname "$FILE_PATH")    
-CONTEST_NUM=$(basename "$DIR_PATH") 
-WORKSPACE_DIR=$(dirname $(dirname "$DIR_PATH")) 
+FILENAME_NOEXT="${BASENAME%.*}"
+PROB_LOWER="${FILENAME_NOEXT,,}"
+DIR_PATH=$(dirname "$FILE_PATH")
+CONTEST_NUM=$(basename "$DIR_PATH")
+TYPE_DIR=$(dirname "$DIR_PATH")
+CONTEST_TYPE=$(basename "$TYPE_DIR")      # ABC / PAST
+WORKSPACE_DIR=$(dirname "$TYPE_DIR")
 
-# AtCoderのURLを自動生成
-CONTEST_ID="abc${CONTEST_NUM}"
-TASK_ID="${CONTEST_ID}_${PROB_LOWER}"
+# コンテスト種別ごとにURLを生成
+case "${CONTEST_TYPE^^}" in
+    ABC)
+        CONTEST_ID="abc${CONTEST_NUM}"
+        TASK_ID="${CONTEST_ID}_${PROB_LOWER}"
+        ;;
+    PAST)
+        CONTEST_ID="past${CONTEST_NUM}-open"
+        TASK_ID="past${CONTEST_NUM}_${PROB_LOWER}"
+        ;;
+    *)
+        echo -e "\033[31m未対応のフォルダです: ${CONTEST_TYPE}\033[0m"
+        exit 1
+        ;;
+esac
 URL="https://atcoder.jp/contests/${CONTEST_ID}/tasks/${TASK_ID}"
 
-# サンプルケースも /tmp の中にコンテスト名付きで作成する
-TEST_DIR="/tmp/test_${CONTEST_ID}_${PROB_LOWER}"
+# サンプルケースは /tmp の中に問題IDごとに作成する
+TEST_DIR="/tmp/test_${TASK_ID}"
 OUT_PATH="/tmp/${FILENAME_NOEXT}.out"
 
 # サンプルケースが存在しない場合のみダウンロード（余計なログは捨てる）
@@ -40,15 +54,15 @@ LOG_FILE="/tmp/oj_test_last.log"
 
 # --ignore-spaces-and-newlines を追加して末尾の空白/改行を無視
 oj t -c "$OUT_PATH" -d "$TEST_DIR" --ignore-spaces-and-newlines > "$LOG_FILE" 2>&1
-TEST_RESULT=${PIPESTATUS[0]}
+TEST_RESULT=$?
 
 # 1行サマリーの表示
-cat "$LOG_FILE" | awk -v cnum="$CONTEST_NUM" -v pnum="$FILENAME_NOEXT" '
+cat "$LOG_FILE" | awk -v cnum="${CONTEST_TYPE}${CONTEST_NUM}" -v pnum="$FILENAME_NOEXT" '
 /^\[INFO\] sample-/ {
     split($0, arr, "-");
     snum = arr[2];
     label = cnum "-" pnum "-" snum;
-    printf "%-10s : ", label;
+    printf "%-12s : ", label;
 }
 /^\[SUCCESS\] AC/ { print "\033[32mAC\033[0m"; }
 /^\[FAILURE\] WA/ { print "\033[31mWA\033[0m"; }
