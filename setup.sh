@@ -68,16 +68,16 @@ const ld PI = acosl(-1.0L);
 const ll MOD1 = 1000000007;
 const ll MOD2 = 998244353;
 template<class T> istream& operator>>(istream& is, vector<T>& v) {
-    for (auto& x : v) is >> x;
-    return is;
+  for (auto& x : v) is >> x;
+  return is;
 }
 template<class T> ostream& operator<<(ostream& os, const vector<T>& v) {
-    os << "[";
-    for (int i = 0; i < (int)v.size(); i++) os << v[i] << (i + 1 < (int)v.size() ? "," : "");
-    return os << "]";
+  os << "[";
+  for (int i = 0; i < (int)v.size(); i++) os << v[i] << (i + 1 < (int)v.size() ? "," : "");
+  return os << "]";
 }
 template<class T, class U> ostream& operator<<(ostream& os, const pair<T,U>& p) {
-    return os << "(" << p.first << "," << p.second << ")";
+  return os << "(" << p.first << "," << p.second << ")";
 }
 
 struct FastIO {
