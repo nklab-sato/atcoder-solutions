@@ -60,6 +60,7 @@ template<class T> using V = vector<T>;
 #define em emplace_back
 #define fi first
 #define se second
+#define el '\n'
 #define debug(x) cerr << #x << " = " << (x) << '\n'
 const int INF = 1001001001;
 const ll LINF = 1001001001001001001LL;
@@ -96,7 +97,7 @@ int main() {
   int n;
   cin >> n;
 
-  cout << n << '\n';
+  cout << n << el;
   return 0;
 }
 EOF
