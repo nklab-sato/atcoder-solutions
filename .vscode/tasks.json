@@ -56,6 +56,14 @@
             "detail": "現在の問題のサンプルを取得してテストを実行します"
         },
         {
+        "label": "AtCoder: Submit",
+        "type": "shell",
+        "command": "${workspaceFolder}/submit.sh",
+        "args": ["${file}"],
+        "presentation": { "reveal": "silent", "panel": "shared" },
+        "problemMatcher": []
+        },
+        {
             "label": "ABC環境セットアップ",
             "type": "shell",
             "command": "${workspaceFolder}/setup.sh",

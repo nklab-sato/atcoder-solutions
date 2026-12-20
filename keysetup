@@ -31,5 +31,11 @@
         "key": "f7",
         "command": "workbench.action.tasks.runTask",
         "args": "ABC環境セットアップ"
+    },
+    {
+        "key": "f8",
+        "command": "workbench.action.tasks.runTask",
+        "args": "AtCoder: Submit",
+        "when": "resourceExtname == .cpp"
     }
 ]
