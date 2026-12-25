@@ -67,6 +67,8 @@ def fill(text, name, values):
 def load_records():
     records = {}
     for path in sorted(records_dir().glob("*.md")):
+        if not contest.ID_RE.fullmatch(path.stem):
+            continue  # old.md など、コンテストごとの記録ではないもの
         try:
             records[path.stem] = parse(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:

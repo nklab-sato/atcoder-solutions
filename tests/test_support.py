@@ -192,8 +192,10 @@ class Review(Base):
                          [d(1), d(7), d(30), None])
         self.assertEqual(review.next_due(base, [d(10)]), d(16))  # 遅れた分だけ後ろへ
         self.update(self.subs())
+        (self.path.parent / "old.md").write_text("# 以前の表\n")  # 対象外のファイル
         due = lambda: [(i[0], i[2]) for i in review.redo_list(review.load_records())]  # noqa: E731
         self.assertEqual(due(), [(d(1), "C"), (d(1), "D")])
+        self.assertNotIn("old.md", self.out.getvalue())
         self.quiet(review.main, ["done", "abc490", "c"])
         self.quiet(review.main, ["done", "490", "C"])  # 同じ日は1回だけ
         self.assertEqual(due(), [(d(1), "D"), (d(7), "C")])
