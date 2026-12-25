@@ -196,6 +196,16 @@ class PreSubmit(Base):
         self.clock = jst("2026-12-28 12:00")  # 終了後の練習では確認しない
         self.assertEqual(self.problems(), [])
 
+    def test_past_abc_without_time(self):
+        over = lambda cid, now: precheck.is_over(cid, contest.load_state()["contests"], jst(now))
+        before, during = f"{SAT} 20:50", f"{SAT} 21:10"     # 保存してあるのは abc490 だけ
+        self.assertTrue(over("abc488", before))
+        for cid in ("abc490", "abc491", "arc100", "agc001"):
+            self.assertFalse(over(cid, during), cid)
+        with mock.patch.object(precheck, "LAST_KNOWN_ABC", 400):
+            self.assertFalse(over("abc489", before))        # 次の回が始まるまでは、終わったと決めない
+            self.assertTrue(over("abc489", during))
+
     def test_sample(self):
         self.file.write_text(self.GOOD)
         self.assertEqual(self.problems(), ["サンプル未実行"])
