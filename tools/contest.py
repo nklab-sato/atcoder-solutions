@@ -285,11 +285,13 @@ def cmd_user_hook(install):
     except (ValueError, AttributeError, TypeError) as e:
         print(f"{path} を読めないため、変更しませんでした: {e}", file=sys.stderr)
         return 1
+    backup = ""
     if path.exists():
+        backup = "（変更前は settings.json.bak）"
         shutil.copy2(path, path.with_name("settings.json.bak"))
         path = path.resolve()  # シンボリックリンクなら、リンク先を書き換える
     write_json(path, data)
-    print(f"{path} {'に hook を入れました' if install else 'から hook を外しました'}（変更前は settings.json.bak）")
+    print(f"{path} {'に hook を入れました' if install else 'から hook を外しました'}{backup}")
     return 0
 
 
