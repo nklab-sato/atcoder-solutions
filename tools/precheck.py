@@ -17,6 +17,7 @@ from pathlib import Path
 import contest
 
 STOP = 3
+LAST_KNOWN_ABC = 489  # 2026-12-20 に終了。これ以前は、時刻を保存していなくても過去問とみなす
 CONFIRM_SEC = (1, 600)  # 警告のあと、この秒数の間に F8 を押すと提出する（1秒未満は連打とみなす）
 
 
@@ -48,15 +49,24 @@ def debug_lines(code):
             if not line.lstrip().startswith("#") and re.search(r"\bcerr\b|\bdebug\s*\(", line)]
 
 
+def is_over(cid, contests, t):
+    """終わったと分かっているコンテストか。時刻を保存していない ABC は、番号で判断する"""
+    c = contests.get(cid)
+    if c:
+        return bool(c["end"] and c["end"] <= t)
+    number = lambda k: int(k[3:]) if re.fullmatch(r"abc\d+", k) else 0
+    started = [number(k) for k, v in contests.items() if v["start"] and v["start"] <= t]
+    # ABC は番号順に1つずつ開催されるので、後の回が始まっていれば終わっている
+    return 0 < number(cid) and (number(cid) <= LAST_KNOWN_ABC or number(cid) < max(started, default=0))
+
+
 def find_problems(path, task, t):
     code, problems = normalize(path), []
     cid = task.split("_")[0]
     state = contest.load_state() or {"contests": {}}
 
     # 参照URL: 規約の対象は開催中だけなので、終わったと分かっているコンテストでは確認しない
-    c = state["contests"].get(cid)
-    ended = c and c["end"] and c["end"] <= t
-    if not ended:
+    if not is_over(cid, state["contests"], t):
         url = reference_url()
         if not url:
             problems.append("config.ini に参照URLがない")
