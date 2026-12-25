@@ -1,4 +1,4 @@
-"""自己支援（愚直比較・経過時間・復習）のテスト。ネットワークは使わない"""
+"""自己支援（愚直比較・確認項目・復習）のテスト。ネットワークは使わない"""
 import contextlib
 import io
 import json
@@ -85,11 +85,7 @@ class Stress(Base):
 class Track(Base):
     def setUp(self):
         super().setUp()
-        (self.root / "config.ini").write_text("[timer]\nc = 30\ndefault = 40\n")
         self.set_time()
-        p = mock.patch.object(track.subprocess, "Popen")
-        self.popen = p.start()
-        self.addCleanup(p.stop)
 
     def log(self, text, event, task):
         self.clock = jst(text)
@@ -102,31 +98,19 @@ class Track(Base):
         total = track.spent(track.read_log("abc490"), jst(f"{SAT} 23:30"), track.contest_span("abc490"))
         self.assertEqual({k[-1]: v.total_seconds() / 60 for k, v in total.items()}, {"a": 6, "c": 84, "b": 10})
 
-    def test_silent_during_contest_by_default(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        self.popen.assert_not_called()
+    def test_checklist(self):
+        def shown(task):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                track.cmd_after_test(f"abc490_{task}", 0)
+            return out.getvalue()
         self.clock = jst(f"{SAT} 21:40")
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            track.cmd_after_test("abc490_c", 0)
-        self.assertEqual(out.getvalue(), "")
-        (self.root / "config.ini").write_text("[during_contest]\ntimer = on\nchecklist = on\n[timer]\nc = 30\n")
-        with contextlib.redirect_stdout(out):
-            track.cmd_after_test("abc490_c", 0)
-        self.assertIn("経過 40分 / 目安 30分", out.getvalue())
-        self.assertIn("オーバーフロー", out.getvalue())
-
-    def test_practice_session_is_separate(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        self.log("2026-12-28 10:00", "open", "c")
-        self.log("2026-12-28 20:00", "open", "c")
-        self.assertEqual(track.minutes_now("abc490", "abc490_c", jst("2026-12-28 20:12")), 12)
-
-    def test_notice_once_per_limit(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        told = {}
-        got = [bool(track.due_notice("abc490", jst(f"{SAT} {t}"), told)) for t in ("21:29", "21:30", "21:31", "22:00")]
-        self.assertEqual(got, [False, True, False, True])
+        self.assertEqual(shown("c"), "")  # off ならコンテスト中は表示しない
+        (self.root / "config.ini").write_text("[during_contest]\nchecklist = on\n")
+        self.assertIn("計算量", shown("c"))
+        for task in "ab":
+            self.assertNotIn("計算量", shown(task))
+            self.assertIn("オーバーフロー", shown(task))
 
 
 class Review(Base):
