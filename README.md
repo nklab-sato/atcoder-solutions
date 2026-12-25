@@ -12,6 +12,8 @@ AtCoderの問題を解いたコードを管理しているリポジトリです�
 
 ## ⏱ コンテストの日にやること
 
+詳しい手順と、困ったときの対応: [自分用マニュアル](./docs/manual.md)
+
 **開始前**
 1. `F7`(または `./setup.sh 490`)でフォルダを作る。開始・終了時刻も保存される
 2. `./check.sh` を実行し、「要対応」をなくす。「確認できない」は自分の目で見る
@@ -159,14 +161,9 @@ oj login https://atcoder.jp/
 
 ```
 
-### 3. AtCoder Library (ACL) の導入
+### 3. AtCoder Library (ACL)
 
-C++のコンパイル時にACLを読み込めるようにするため、リポジトリのルートディレクトリ（このREADMEがある階層）に `ac-library` を配置します。
-
-```bash
-git clone https://github.com/atcoder/ac-library.git
-
-```
+`ac-library/` はこのリポジトリに入っているので、導入の作業は不要です。
 
 ### 4. VS Code と自動テストスクリプトの連携
 
