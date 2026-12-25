@@ -1,0 +1,13 @@
+{
+    // 規約対策: コンテスト中に使えないAI機能を、このワークスペースでは常に止める
+    // 内蔵のAIチャット・AI補完と Copilot 拡張
+    "chat.disableAIFeatures": true,
+    "github.copilot.enable": {
+        "*": false
+    },
+    "github.copilot.nextEditSuggestions.enabled": false,
+    // C/C++ 拡張のホバーに出る Copilot の要約
+    "C_Cpp.copilotHover": "disabled",
+    // 他の拡張が灰色の文字で出す補完の自動表示（通常の IntelliSense の候補一覧は残る）
+    "editor.inlineSuggest.enabled": false
+}
