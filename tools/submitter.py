@@ -194,12 +194,12 @@ def main():
     if rc == 0:
         print(f"結果: {mine}")
     elif rc == 11:
-        print(f"Chrome の {task} のタブを提出ページに切り替えました。そこで続けてください。")
+        print("Chrome のタブで提出ページを開きました。「私はロボットではありません」などが出ていたら、そこで続けてください。")
     else:
         subprocess.run(["clip.exe"], input=job["code"].encode("utf-16-le"), check=True)
         watch = f"&f8watch={job['port']}.{key}" if verdicts else ""
         open_url(f"{base}/submit?taskScreenName={task}{watch}#f8={job['hash']}")
-        print("提出ページを開きました。")
+        print("提出ページを開きました。そこで続けてください。")
     if verdicts and (rc == 10 or result.get("watch")):  # 古いユーザースクリプトは結果を送らない
         wait_verdict(verdicts, reports, task, SILENT_SEC if rc == 0 else OPEN_SEC)
     return 0
