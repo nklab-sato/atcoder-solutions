@@ -249,6 +249,29 @@ class PreSubmit(Base):
                 self.clock += timedelta(seconds=sec)
                 self.assertEqual(auto(), 3)
 
+    def test_auto_waits_from_c(self):
+        with open(self.root / "config.ini", "a") as f:
+            f.write("[submit]\nafter_test = on\n")
+        self.file = self.file.with_name("C.cpp")
+        self.file.write_text(self.GOOD)
+        precheck.cmd_begin(self.file, "abc490_c")
+        precheck.cmd_end("abc490_c", 0)
+        def auto(reply):
+            with mock.patch("builtins.input", side_effect=reply):
+                return self.quiet(precheck.cmd_auto, self.file, "abc490_c")
+        def f8(_):
+            precheck.mark_sent("abc490_c", precheck.normalize(self.file))
+            return ""
+        def edit(_):
+            self.file.write_text(self.GOOD + "// x")
+            return ""
+        for reply in ([KeyboardInterrupt], [EOFError], ["./test_runner.sh C.cpp"], edit):
+            self.assertEqual(auto(reply), 3)
+        self.file.write_text(self.GOOD)
+        self.assertEqual([auto([""]), auto([""])], [0, 3])  # やめた後でも提出でき、二重には出さない
+        (self.root / ".contest/sent/abc490_c.json").unlink()
+        self.assertEqual(auto(f8), 3)                       # 待つ間に F8 で提出した
+
     def test_auto_skips_committed(self):
         def git(*a):
             subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.com",

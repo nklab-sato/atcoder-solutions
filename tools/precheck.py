@@ -133,6 +133,20 @@ def committed(path):
         return False
 
 
+def wait_enter():
+    """空の Enter だけを提出とみなす（F4 / F6 を押したときに入る文字では提出しない）"""
+    try:
+        import termios
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)  # テスト中に押したキーを捨てる
+    except (ImportError, OSError, ValueError, termios.error):
+        pass
+    try:
+        return input("Enter で提出 / Ctrl+C でやめる: ") == ""
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+
+
 def cmd_auto(path, task):
     """F4 からの自動提出。確認の押し直しは受け付けず、F8 に任せる"""
     if contest.config().get("submit", "after_test", fallback="off").strip().lower() != "on":
@@ -145,6 +159,13 @@ def cmd_auto(path, task):
     if problems:
         print(f"\033[33m自動では提出しません: {' / '.join(problems)}。提出するなら F8\033[0m")
         return STOP
+    if task.split("_")[1] not in ("a", "b"):  # C からは、確認項目を見てから提出する
+        if not wait_enter():
+            print("提出をやめました。提出するなら F8")
+            return STOP
+        if digest(normalize(path)) != digest(code) or digest(code) in sent_hashes(task):
+            print("待っている間に、内容が変わったか F8 で提出に進んだので、提出しません")
+            return STOP
     mark_sent(task, code)
     return 0
 
