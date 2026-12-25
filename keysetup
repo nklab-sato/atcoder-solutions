@@ -16,6 +16,12 @@
         "when": "editorTextFocus && editorLangId == 'cpp'"
     },
     {
+        "key": "shift+f4",
+        "command": "workbench.action.tasks.runTask",
+        "args": "AtCoder: 愚直解と比べる",
+        "when": "editorTextFocus && editorLangId == 'cpp'"
+    },
+    {
         "key": "f5",
         "command": "workbench.action.debug.start"
     },
