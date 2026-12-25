@@ -47,6 +47,7 @@ python3 tools/contest.py register arc235
 | --- | --- |
 | `F6` | いま開いているファイルの問題ページを開く |
 | `F4` | 保存 → サンプルを取得 → コンパイル → テスト |
+| `F5` | デバッグ実行。行番号の左を押してブレークポイントを置いてから使う |
 | `F8` | 提出 |
 
 ### 1問の流れ
@@ -131,7 +132,7 @@ Claude Code は終了時刻を過ぎると使える。同じ日に ARC / AGC が
    git clone https://github.com/nklab-sato/atcoder-solutions.git ~/atcoder && cd ~/atcoder
    ```
 
-2. `g++` と `pip` を入れてから、`oj` を入れてログインする。`ac-library` は最初から入っている。
+2. `g++`、`gdb`(`F5` で使う)、`pip` と、VS Code の C/C++ 拡張機能を入れてから、`oj` を入れてログインする。`ac-library` は最初から入っている。
 
    ```bash
    pip install online-judge-tools

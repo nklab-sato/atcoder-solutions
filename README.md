@@ -161,14 +161,9 @@ oj login https://atcoder.jp/
 
 ```
 
-### 3. AtCoder Library (ACL) の導入
+### 3. AtCoder Library (ACL)
 
-C++のコンパイル時にACLを読み込めるようにするため、リポジトリのルートディレクトリ（このREADMEがある階層）に `ac-library` を配置します。
-
-```bash
-git clone https://github.com/atcoder/ac-library.git
-
-```
+`ac-library/` はこのリポジトリに入っているので、導入の作業は不要です。
 
 ### 4. VS Code と自動テストスクリプトの連携
 
