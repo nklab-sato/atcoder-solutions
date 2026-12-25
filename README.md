@@ -10,10 +10,76 @@ AtCoderの問題を解いたコードを管理しているリポジトリです�
 
 ---
 
+## ⏱ コンテストの日にやること
+
+**開始前**
+1. `F7`(または `./setup.sh 490`)でフォルダを作る。開始・終了時刻も保存される
+2. `./check.sh` を実行し、「要対応」をなくす。「確認できない」は自分の目で見る
+3. ARC / AGC に出る日は `python3 tools/contest.py register arc235` も実行する
+
+**コンテスト中**
+1. `F4` でサンプルを試し、`F8` で提出する。止まったら理由を見て直すか、そのまま出すならもう一度 `F8`
+2. 生成AIを使わない。検索結果の「AIによる概要」も読まない
+3. AIが書いた説明文(チートシートの文章)、愚直解との比較、タイマー、確認項目は、AtCoder の回答が来るまで使わない(`config.ini`)
+
+**終了後**
+1. `python3 tools/contest.py` で「終了後」と出ることを確認する
+2. 同じ日に ARC / AGC が開催中なら、終わるまでAIを使わない
+3. 解答を commit して push する。`library/` とチートシートの変更は、次のコンテストの前に main へ push する
+
+---
+
+## 🛡 不正対策の仕組み
+
+規約: [AtCoder生成AI対策ルール](https://info.atcoder.jp/entry/llm-rules-ja)。設計と決定事項: [`docs/plan.md`](./docs/plan.md)
+
+### PCごとに1回だけやること
+
+* Claude Code をこのフォルダで起動し、「信頼する」を選ぶ。信頼するまで hook は動かない
+* 次のコマンドで、サブフォルダや別のフォルダで起動した Claude Code も止まるようにする(取り消しは `uninstall-user-hook`)
+
+```bash
+python3 tools/contest.py install-user-hook
+```
+
+* 動作確認: `python3 tools/contest.py on` のあとで Claude Code に何か入力し、止まることを見る。終わったら `python3 tools/contest.py off`
+
+### Claude Code が止まるとき
+
+| 状態 | Claude Code |
+| --- | --- |
+| 開催中(保存した時刻、または手動の on) | 停止。手動の off では解除できない |
+| 時刻が不明 | 警告だけ。土日の 20:50〜24:30(日本時間)は停止 |
+| 終了後 | 使用可。土日の 20:50〜24:30 は、ARC / AGC が開催中でないかの警告を出す |
+
+時刻を取得できなかったときは手動で設定する。
+
+```bash
+python3 tools/contest.py set abc490 "2026-12-27 21:00" "2026-12-27 22:40"
+```
+
+### この仕組みで防げないもの
+
+* ブラウザやスマートフォンのAI(ChatGPT、Gemini、Claude、Google検索の「AIによる概要」「AIモード」)
+* Copilot 以外のAI拡張機能の独自画面。`check.sh` が見つけたら、拡張機能画面で「無効にする(ワークスペース)」を選ぶ
+* 別のフォルダや、ファイル単独で開いた VS Code のAI補完
+* 信頼していないフォルダや、hook を無効にして起動した Claude Code。`install-user-hook` をしていないPCでは、サブフォルダと別フォルダでの起動も止まらない
+* 開始前から生成中だった返答の、残りの文章(次のツール実行からは止まる)
+* 時刻を保存していない、平日や上の時間帯以外のコンテスト
+
+### F8 の提出前チェック
+
+参照URL、問題IDとファイルの対応、サンプルの結果、`debug` / `cerr` の残りだけを機械的に確認する。中身を変えずに10分以内にもう一度 `F8` を押すと提出する。「私はロボットではありません」の確認は自動化しない。
+
+---
+
 ## 📁 フォルダ構成
 
 * `ABC/` : AtCoder Beginner Contest の解答コード
 * `ac-library/` : AtCoder Library
+* `library/` : テンプレートと再利用コード。main で公開したものだけをコンテストで使う
+* `tools/`、`tests/` : 不正対策のスクリプトとテスト
+* `.contest/` : PCごとの状態(git の対象外)
 
 ---
 
