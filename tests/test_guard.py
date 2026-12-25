@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -227,6 +228,39 @@ class PreSubmit(Base):
         self.tested(self.GOOD + "int y;", rc=1)
         self.assertEqual([press(15), press(20)], [3, 0])  # 内容が変わったら、もう一度止める
         self.assertEqual([press(30), press(700)], [3, 3])  # 時間が経ったら無効
+
+    def test_auto(self):
+        auto = lambda: self.quiet(precheck.cmd_auto, self.file, "abc490_a")
+        self.tested()
+        self.assertEqual(auto(), 3)                     # 設定がなければ提出しない
+        with open(self.root / "config.ini", "a") as f:
+            f.write("[submit]\nafter_test = on\n")
+        self.assertEqual([auto(), auto()], [0, 3])      # 同じ内容は1回だけ
+        self.tested(self.GOOD + "int y;")
+        self.assertEqual(auto(), 0)
+        self.tested()
+        self.assertEqual(auto(), 3)                     # 前に出した内容に戻しても提出しない
+        self.tested(self.GOOD + "int z;")
+        self.assertEqual(self.quiet(precheck.cmd_check, self.file, "abc490_a"), 0)
+        self.assertEqual(auto(), 3)                     # F8 で出した内容も同じ
+        for code, rc in ((self.GOOD + "int w;", 1), (self.GOOD + "debug(1);", 0)):
+            self.tested(code, rc)
+            for sec in (0, 5):                          # 押し直しても通さない
+                self.clock += timedelta(seconds=sec)
+                self.assertEqual(auto(), 3)
+
+    def test_auto_skips_committed(self):
+        def git(*a):
+            subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.com",
+                            "-c", "commit.gpgsign=false", *a], check=True, capture_output=True)
+        self.tested()
+        git("init", "-q")
+        self.assertFalse(precheck.committed(self.file))
+        git("add", "ABC")
+        git("commit", "-qm", "x")
+        self.assertTrue(precheck.committed(self.file))
+        self.file.write_text(self.GOOD + "// x")
+        self.assertFalse(precheck.committed(self.file))
 
 
 class PreContest(Base):

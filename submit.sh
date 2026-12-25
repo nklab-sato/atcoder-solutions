@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # 使い方: submit.sh ABC/489/D.cpp
+#   --auto を付けると、F4 からの自動提出（止める理由があれば提出しない。もう一度押しても通さない）
 # 開いている問題のタブに渡して提出し、そのタブを提出一覧に切り替える。
 # その問題のタブがないときは別の AtCoder のタブから提出し、それもなければ提出ページを開く
 set -euo pipefail
 
+mode=check
+if [[ "$1" == --auto ]]; then
+  mode=auto
+  shift
+fi
 file=$(realpath "$1")
 num=$(basename "$(dirname "$file")")                    # 489
 kind=$(basename "$(dirname "$(dirname "$file")")")      # ABC
@@ -26,8 +32,11 @@ fi
 
 # 提出前チェック。問題があれば止まる（同じ内容のまま、もう一度実行すると提出する）
 check_rc=0
-python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/precheck.py" check "$file" "$task" || check_rc=$?
+python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/precheck.py" "$mode" "$file" "$task" || check_rc=$?
 if [[ $check_rc -eq 3 ]]; then
+  exit 1
+elif [[ $check_rc -ne 0 && $mode == auto ]]; then
+  echo "提出前チェックを実行できなかったので、自動では提出しません。提出するなら F8" >&2
   exit 1
 elif [[ $check_rc -ne 0 ]]; then
   echo "提出前チェックを実行できませんでした。チェックなしで続けます。" >&2
