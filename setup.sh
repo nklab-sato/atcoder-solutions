@@ -27,10 +27,10 @@ else
     usage
 fi
 
-DIR_PATH="$HOME/atcoder/$CONTEST_TYPE/$CONTEST_NUM"
-
-# テンプレートは setup.sh と同じリポジトリの library/ から読む
-TEMPLATE_PATH="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/library/template.cpp"
+# setup.sh のあるフォルダ（リポジトリのルート）を基準にする
+ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+DIR_PATH="$ROOT/$CONTEST_TYPE/$CONTEST_NUM"
+TEMPLATE_PATH="$ROOT/library/template.cpp"
 if [ ! -s "$TEMPLATE_PATH" ]; then
     echo -e "\033[31mテンプレートがありません: $TEMPLATE_PATH\033[0m" >&2
     exit 1
@@ -53,7 +53,13 @@ done
 
 echo -e "\033[36m=== Setup Complete: ${CONTEST_TYPE}${CONTEST_NUM} ===\033[0m"
 
-# VS CodeでA.cppを自動的に開く
+# VS CodeでA.cppを自動的に開く（AI補完を止める設定が効くように、フォルダごと開く）
 if command -v code >/dev/null 2>&1; then
-    code "$DIR_PATH/A.cpp"
+    code "$ROOT" "$DIR_PATH/A.cpp"
+fi
+
+# コンテストの開始・終了時刻を公式ページから1回だけ取得して保存する
+# 取れなくてもフォルダ作成は成功とする（状態は「不明」になる）
+if [ "$CONTEST_TYPE" = "ABC" ]; then
+    python3 "$ROOT/tools/contest.py" register "abc$CONTEST_NUM" || true
 fi
