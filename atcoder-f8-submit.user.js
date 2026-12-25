@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AtCoder F8 Submit
 // @namespace    stk.atcoder
-// @version      4.0
+// @version      4.1
 // @description  VSCode の submit.sh から受け取ったコードを、開いている問題のタブから提出し、ジャッジの結果を送り返す
 // @match        https://atcoder.jp/contests/*
 // @run-at       document-idle
@@ -99,13 +99,14 @@ async function handle(job) {
   } catch (e) {
     result = { status: 'unknown', message: `エラー: ${e.message}` };
   }
-  // 提出できたら、タブはそのまま残す。本人の操作や確認が必要なときだけ、その問題のタブを切り替える
-  const switched = result.status !== 'submitted' && job.task === myTask;
+  // 提出できたら、タブはそのまま残す。本人の操作が必要なときは、このタブで提出ページを開き、提出後に元のページへ戻す。
+  // 提出できたか分からないときは、その問題のタブだけを提出一覧に切り替える
+  const switched = result.status === 'open' || (result.status === 'unknown' && job.task === myTask);
   const watch = Boolean(job.port) && (result.status === 'submitted' || (result.status === 'open' && switched));
   await request('POST', '/result', JSON.stringify({ ...result, switched, watch }));
   if (!switched) return;
   if (result.status === 'open') {
-    sessionStorage.setItem(JOB_KEY, JSON.stringify({ ...job, time: Date.now() }));
+    sessionStorage.setItem(JOB_KEY, JSON.stringify({ ...job, back: location.href, time: Date.now() }));
     location.assign(`/contests/${job.contest}/submit?taskScreenName=${job.task}`);
   } else {
     location.assign(`/contests/${job.contest}/submissions/me`);
@@ -184,7 +185,14 @@ async function startWatch(watch, doc) {
   if (watch.id) {
     startWatch(watch);
   } else if (location.pathname === `/contests/${watch.contest}/submissions/me`) {
-    startWatch(watch, document); // 提出が受け付けられると、この一覧に移動する
+    // 提出が受け付けられると、この一覧に移動する。元のページへ戻り、そこで結果を待つ
+    const row = watch.back && findRow(document, watch);
+    if (row) {
+      sessionStorage.setItem(WATCH_KEY, JSON.stringify({ ...watch, id: row.id }));
+      location.replace(watch.back);
+    } else {
+      startWatch(watch, document);
+    }
   } else {
     sessionStorage.removeItem(WATCH_KEY);
     request('POST', '/verdict', JSON.stringify({ key: watch.key, verdict: '', final: true }), watch.port);
@@ -268,7 +276,7 @@ navigator.locks.request(`f8-submit-${Math.random()}`, async () => {
   if (port) {
     const contest = location.pathname.split('/')[2];
     submit.addEventListener('click', () => {
-      sessionStorage.setItem(WATCH_KEY, JSON.stringify({ contest, task, port: Number(port), key, time: Date.now() }));
+      sessionStorage.setItem(WATCH_KEY, JSON.stringify({ contest, task, port: Number(port), key, back: job?.back, time: Date.now() }));
     });
   }
 

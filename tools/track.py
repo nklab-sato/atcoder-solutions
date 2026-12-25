@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""操作の時刻の記録と、確認項目。
+"""操作の時刻の記録。
 
   track.py log open|test|submit <問題ID> [終了コード]   F6 / F4 / F8 のスクリプトが呼ぶ
-  track.py after-test <問題ID> <終了コード>             全部 AC なら確認項目を表示
+  track.py after-test <問題ID> <終了コード>             サンプルの結果を記録する
 """
 import json
 import sys
@@ -11,12 +11,6 @@ from datetime import datetime, timedelta
 import contest
 
 IDLE = timedelta(minutes=60)  # 時刻を保存していない練習では、これより長い空きを数えない
-CHECKLIST = (  # 先頭の計算量は、A と B では表示しない
-    "制約と計算量: N の上限で何回ループするか（10^8 を超えないか）",
-    "オーバーフロー: 掛け算と合計は ll か",
-    "N=1 や最小の入力で正しく動くか",
-    "添字の範囲: 0 未満や N 以上を読まないか",
-)
 
 
 def log_path(cid):
@@ -69,13 +63,7 @@ def cmd_log(event, task, rc=None):
 
 
 def cmd_after_test(task, rc):
-    cid = task.split("_")[0]
-    cmd_log("result", task, rc)
-    if int(rc) == 0 and contest.allowed("checklist"):
-        print("提出前の確認:")
-        for item in CHECKLIST[1:] if task.split("_")[1] in ("a", "b") else CHECKLIST:
-            print(f"  - {item}")
-    return 0
+    return cmd_log("result", task, rc)
 
 
 def main(argv):

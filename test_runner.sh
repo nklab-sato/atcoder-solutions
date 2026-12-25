@@ -89,10 +89,10 @@ if [ $TEST_RESULT -ne 0 ]; then
     grep -E -v '^\[INFO\]|^\[SUCCESS\] AC' "$LOG_FILE"
 fi
 
-# 結果の記録と確認項目（config.ini で off なら、コンテスト中は表示しない）
+# 結果を記録する（復習の記録に使う）
 python3 "$TOOLS_DIR/track.py" after-test "$TASK_ID" "$TEST_RESULT" 2>/dev/null
 
-# 全部 AC なら、そのまま提出する。C からは Enter を待つ（config.ini の [submit] after_test）。submit.sh は ABC の形だけに対応
+# 全部 AC なら、そのまま提出する（config.ini の [submit] after_test）。submit.sh は ABC の形だけに対応
 if [ $TEST_RESULT -eq 0 ] && [ "${CONTEST_TYPE^^}" = ABC ]; then
     "$(dirname "$TOOLS_DIR")/submit.sh" --auto "$FILE_PATH"
 fi

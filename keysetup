@@ -40,8 +40,18 @@
     },
     {
         "key": "f8",
-        "command": "workbench.action.tasks.runTask",
-        "args": "AtCoder: Submit",
-        "when": "resourceExtname == .cpp"
+        "command": "runCommands",
+        "args": {
+            "commands": [
+                "workbench.action.files.save",
+                {
+                    "command": "workbench.action.terminal.sendSequence",
+                    "args": {
+                        "text": "${workspaceFolder}/submit.sh ${file}\u000D"
+                    }
+                }
+            ]
+        },
+        "when": "editorTextFocus && editorLangId == 'cpp'"
     }
 ]
