@@ -73,7 +73,7 @@ python3 tools/contest.py register arc235
 | `F6` | いま開いているファイルの問題ページを開く |
 | `F4` | 保存 → サンプルを取得 → コンパイル(ACL も使える) → テスト。末尾の改行や空白の違いは無視し、WA のときだけ差分を出す。**全部 `AC` なら提出に進む** |
 | `F5` | デバッグ実行。行番号の左を押してブレークポイントを置いてから使う |
-| `F8` | 提出だけをする |
+| `F8` | 提出だけをする。結果(`AC` など)はターミナルに出る |
 
 #### 1問の流れ
 
@@ -81,8 +81,8 @@ python3 tools/contest.py register arc235
 2. 書いて `F4`。サンプルが全部 `AC` なら提出に進む。提出は取り消せない
    - A と B: すぐ提出される
    - C から: 確認項目を見て、よければ `Enter`。やめるなら `Ctrl+C`
-3. 「私はロボットではありません」が出たら自分で押す
-4. 結果を見て、次のファイルを開く
+3. 「私はロボットではありません」が出たら自分で押す。このときだけ、Chrome が提出ページに切り替わる
+4. `AC` や `WA` がターミナルに出る。待たずに次の問題の `F4` や `F6` を押してもよい(結果の表示はやめて、次に進む)
 
 D 問題のファイルは作られないので、必要になったら作る。
 
@@ -172,6 +172,7 @@ Claude Code は終了時刻を過ぎると使える。同じ日に ARC / AGC が
 | 「ダウンロードに失敗しました」 | `oj login https://atcoder.jp/` でログインし直す。開始前の問題は取れない |
 | `F8` で「タブから応答がありません」 | 提出ページが開くので、そこで続ける。Tampermonkey が有効かも見る |
 | `F8` で「結果を確認できませんでした」 | 押し直す前に、開いた提出一覧で提出済みか見る |
+| 提出はできるのに、結果がターミナルに出ない | [F8 提出用のスクリプト](https://raw.githubusercontent.com/nklab-sato/atcoder-solutions/main/atcoder-f8-submit.user.js) を開いて更新し、AtCoder のタブを再読み込みする |
 | `check.sh` で「origin/main と違う」 | 自分で変えたなら commit して push。変えていなければ `git pull` |
 | `check.sh` で「時計がずれている」 | PowerShell で `wsl --shutdown` を実行し、開き直す |
 | `check.sh` で AI拡張機能が出る | 拡張機能画面で「無効にする（ワークスペース）」。無効にした後も表示は残る |
@@ -205,7 +206,7 @@ python3 tools/contest.py set abc490 "2026-12-27 21:00" "2026-12-27 22:40"
    ```
 
 3. VS Code で `Ctrl+Shift+P` →「基本設定: キーボード ショートカットを開く (JSON)」を開き、`keysetup` の中身を写す。
-4. Chrome の Tampermonkey に、F8 提出用の `atcoder-f8-submit.user.js` を入れる。まだこのリポジトリにないので、今使っているPCから写す。
+4. Chrome に Tampermonkey を入れ、[F8 提出用のスクリプト](https://raw.githubusercontent.com/nklab-sato/atcoder-solutions/main/atcoder-f8-submit.user.js) を開いて「インストール」か「更新」を押す。中身を変えて main へ push したときも、同じリンクから更新する。
 5. `~/atcoder` で Claude Code を1回起動し、「信頼する」を選ぶ。信頼するまで、Claude Code を止める仕組みは動かない。
 6. どのフォルダで起動しても Claude Code が止まるようにする。取り消しは `uninstall-user-hook`。
 
@@ -293,6 +294,7 @@ python3 tools/contest.py set abc490 "2026-12-27 21:00" "2026-12-27 22:40"
 * `ac-library/` : AtCoder Library
 * `library/` : テンプレートと再利用コード。main で公開したものだけをコンテストで使う
 * `records/` : コンテストごとの復習の記録。`old.md` は、以前チートシートにあった表
+* `atcoder-f8-submit.user.js` : Chrome 側で提出し、結果をターミナルに送るスクリプト(Tampermonkey 用)
 * `tools/`、`tests/` : 不正対策と自己支援のスクリプトとテスト
 * `.contest/` : PCごとの状態(git の対象外)
 

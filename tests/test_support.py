@@ -4,6 +4,10 @@ import io
 import json
 import shutil
 import sys
+import threading
+import unittest
+import urllib.error
+import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
@@ -12,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_guard import SAT, Base, contest, jst  # noqa: E402
 import review  # noqa: E402
 import stress  # noqa: E402
+import submitter  # noqa: E402
 import track  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -111,6 +116,46 @@ class Track(Base):
         for task in "ab":
             self.assertNotIn("計算量", shown(task))
             self.assertIn("オーバーフロー", shown(task))
+
+
+class Verdict(unittest.TestCase):
+    """ジャッジの結果を待つ側。偽のタブから結果を送る"""
+
+    def setUp(self):
+        self.reports = []
+        self.server = submitter.open_verdict_server("k1", self.reports)
+        self.addCleanup(self.server.server_close)
+
+    def send(self, header="1", **report):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.server.server_address[1]}/verdict",
+                                     json.dumps(report).encode(), {"X-F8-Submit": header})
+        try:
+            return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def wait(self, send, sec=5):
+        out, codes = io.StringIO(), []
+        tab = threading.Thread(target=lambda: codes.extend(send()))
+        tab.start()
+        with contextlib.redirect_stdout(out), mock.patch.object(submitter.sys, "stdin", None):
+            submitter.wait_verdict(self.server, self.reports, "abc490_c", sec)
+        tab.join()
+        return codes, out.getvalue()
+
+    def test_result(self):
+        codes, out = self.wait(lambda: [
+            self.send(key="old", verdict="WA", final=True),               # 前の提出を見ているタブ
+            self.send(key="k1", verdict="AC", final=True, header="x"),    # 他のWebサイトなど
+            self.send(key="k1", verdict="3/25", final=False),
+            self.send(key="k1", verdict="AC", detail="12 ms", final=True)])
+        self.assertEqual(codes, [410, 403, 200, 200])
+        self.assertIn("C 問題: \033[32mAC\033[0m  12 ms", out)
+        self.assertNotIn("WA", out)
+
+    def test_rejected_and_silent(self):
+        self.assertIn("受け付けられなかった", self.wait(lambda: [self.send(key="k1", verdict="", final=True)])[1])
+        self.assertIn("確認できませんでした", self.wait(lambda: [], sec=0.1)[1])
 
 
 class Review(Base):

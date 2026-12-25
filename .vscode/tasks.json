@@ -60,7 +60,8 @@
         "type": "shell",
         "command": "${workspaceFolder}/submit.sh",
         "args": ["${file}"],
-        "presentation": { "reveal": "silent", "panel": "shared" },
+        "presentation": { "reveal": "always", "panel": "shared" },
+        "runOptions": { "instanceLimit": 5 },
         "problemMatcher": []
         },
         {

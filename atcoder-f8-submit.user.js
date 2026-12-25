@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         AtCoder F8 Submit
 // @namespace    stk.atcoder
-// @version      3.0
-// @description  VSCode の submit.sh から受け取ったコードを、開いている問題のタブから提出し、そのタブを提出一覧に切り替える
+// @version      4.0
+// @description  VSCode の submit.sh から受け取ったコードを、開いている問題のタブから提出し、ジャッジの結果を送り返す
 // @match        https://atcoder.jp/contests/*
 // @run-at       document-idle
 // @noframes
@@ -11,11 +11,14 @@
 // @connect      127.0.0.1
 // ==/UserScript==
 
-const SERVER = 'http://127.0.0.1:48917';
+const PORT = 48917;
 const CPP23_GCC = '6017'; // C++23 (GCC 15.2.0)
 const LAST_KEY = 'f8-submit-last'; // 最後に提出したコード（二重提出の防止）
 const TASK_KEY = 'f8-submit-task'; // このタブが受け持つ問題
 const JOB_KEY = 'f8-submit-job'; // 提出ページに引き継ぐコード
+const WATCH_KEY = 'f8-submit-watch'; // 結果を待っている提出
+const WATCH_LIMIT = 10 * 60 * 1000; // 結果を待つ上限
+const FINAL = /^(AC|WA|TLE|MLE|RE|CE|OLE|QLE|IE)$/;
 const page = unsafeWindow;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const params = new URLSearchParams(location.search);
@@ -37,11 +40,11 @@ const myTask = tabTask();
 
 // ---------- VSCode からの提出を待ち受ける ----------
 
-const request = (method, path, data) =>
+const request = (method, path, data, port = PORT) =>
   new Promise((resolve) => {
     GM_xmlhttpRequest({
       method,
-      url: SERVER + path,
+      url: `http://127.0.0.1:${port}${path}`,
       data,
       headers: { 'X-F8-Submit': '1', 'Content-Type': 'application/json' },
       timeout: 5000,
@@ -54,7 +57,7 @@ const request = (method, path, data) =>
 
 const needPage = (message) => ({ status: 'open', message });
 
-async function submitInBackground({ contest, task, code, hash }) {
+async function submitInBackground({ contest, task, code, hash, port, key }) {
   const current = `${task}:${hash}`;
   if (localStorage.getItem(LAST_KEY) === current) return needPage('前回と同じコードなので、自動では提出しません。');
 
@@ -82,6 +85,8 @@ async function submitInBackground({ contest, task, code, hash }) {
   });
   // 成功すると自分の提出一覧へ移動する
   if (posted.ok && new URL(posted.url).pathname === `/contests/${contest}/submissions/me`) {
+    const list = new DOMParser().parseFromString(await posted.text(), 'text/html');
+    if (port) startWatch({ contest, task, port, key, time: Date.now() }, list);
     return { status: 'submitted', message: '提出しました。' };
   }
   return { status: 'unknown', message: '提出が受け付けられなかった可能性があります。' };
@@ -94,9 +99,10 @@ async function handle(job) {
   } catch (e) {
     result = { status: 'unknown', message: `エラー: ${e.message}` };
   }
-  // その問題のタブなら、このタブを切り替える。別の問題のタブなら、そのまま残す
-  const switched = job.task === myTask;
-  await request('POST', '/result', JSON.stringify({ ...result, switched }));
+  // 提出できたら、タブはそのまま残す。本人の操作や確認が必要なときだけ、その問題のタブを切り替える
+  const switched = result.status !== 'submitted' && job.task === myTask;
+  const watch = Boolean(job.port) && (result.status === 'submitted' || (result.status === 'open' && switched));
+  await request('POST', '/result', JSON.stringify({ ...result, switched, watch }));
   if (!switched) return;
   if (result.status === 'open') {
     sessionStorage.setItem(JOB_KEY, JSON.stringify({ ...job, time: Date.now() }));
@@ -109,19 +115,85 @@ async function handle(job) {
 // 裏のタブでは通常のタイマーが間引かれるため、Worker に 1 秒ごとに起こしてもらう
 function ticker() {
   let wake = () => {};
+  let stop;
   try {
     const src = 'setInterval(() => postMessage(0), 1000)';
     const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     worker.onmessage = () => wake();
+    stop = () => worker.terminate();
   } catch {
-    setInterval(() => wake(), 1000);
+    const timer = setInterval(() => wake(), 1000);
+    stop = () => clearInterval(timer);
   }
-  return () => new Promise((r) => { wake = r; });
+  return { tick: () => new Promise((r) => { wake = r; }), stop };
 }
+
+// ---------- ジャッジの結果を VSCode のターミナルへ送る ----------
+
+// 自分の提出一覧から、その提出の行を読む。id がまだ分からないときは、その問題の一番新しい提出
+function findRow(doc, { task, id }) {
+  for (const tr of doc.querySelectorAll('table tbody tr')) {
+    const rowId = [...tr.querySelectorAll('a[href]')]
+      .map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)$/)?.[1])
+      .find(Boolean);
+    if (!rowId || !tr.querySelector(`a[href$="/tasks/${task}"]`) || (id && rowId !== id)) continue;
+    const verdict = (tr.querySelector('.label') ?? tr.cells[6])?.textContent.trim() ?? '';
+    const detail = [...tr.cells].map((c) => c.textContent.trim()).filter((s) => /^\d+ (ms|Ki?B)$/.test(s));
+    return { id: rowId, verdict, detail: detail.join('  '), final: FINAL.test(verdict) };
+  }
+  return null;
+}
+
+// 結果が出るまで提出一覧を見る。最初は3秒おき、30秒を過ぎたら5秒おき。
+// ターミナル側が待つのをやめたら、こちらもやめる
+async function startWatch(watch, doc) {
+  const save = () => sessionStorage.setItem(WATCH_KEY, JSON.stringify(watch));
+  save(); // 途中でページを移動しても、移動先で続ける
+  const { tick, stop } = ticker();
+  let row = null;
+  for (let failures = 0; failures < 5 && Date.now() - watch.time < WATCH_LIMIT; ) {
+    if (!row?.final) {
+      try {
+        const list = `/contests/${watch.contest}/submissions/me`;
+        doc ??= new DOMParser().parseFromString(await (await fetch(list, { cache: 'no-store' })).text(), 'text/html');
+        row = findRow(doc, watch) ?? row;
+      } catch {
+        // 通信に失敗したら、次の回にもう一度見る
+      }
+      doc = null;
+    }
+    if (row && !watch.id) {
+      watch.id = row.id;
+      save();
+    }
+    const report = { key: watch.key, verdict: row?.verdict ?? '', detail: row?.detail, final: row?.final ?? false };
+    const res = await request('POST', '/verdict', JSON.stringify(report), watch.port);
+    if (res?.status === 410 || (res?.status === 200 && row?.final)) break;
+    failures = res?.status === 200 ? 0 : failures + 1;
+    const wait = Date.now() - watch.time < 30000 ? 3 : 5;
+    for (let i = 0; i < (row?.final ? 1 : wait); i++) await tick();
+  }
+  stop();
+  if (JSON.parse(sessionStorage.getItem(WATCH_KEY) ?? 'null')?.key === watch.key) sessionStorage.removeItem(WATCH_KEY);
+}
+
+// 提出ページから提出した後や、結果を待つ間にページを移動した後
+(() => {
+  const watch = JSON.parse(sessionStorage.getItem(WATCH_KEY) ?? 'null');
+  if (!watch) return;
+  if (watch.id) {
+    startWatch(watch);
+  } else if (location.pathname === `/contests/${watch.contest}/submissions/me`) {
+    startWatch(watch, document); // 提出が受け付けられると、この一覧に移動する
+  } else {
+    sessionStorage.removeItem(WATCH_KEY);
+    request('POST', '/verdict', JSON.stringify({ key: watch.key, verdict: '', final: true }), watch.port);
+  }
+})();
 
 // ロックを持っている間は、裏のタブでも Chrome に凍結されにくい
 navigator.locks.request(`f8-submit-${Math.random()}`, async () => {
-  const tick = ticker();
+  const { tick } = ticker();
   for (;;) {
     await tick();
     const res = await request('GET', `/job?task=${encodeURIComponent(myTask)}`);
@@ -190,6 +262,15 @@ navigator.locks.request(`f8-submit-${Math.random()}`, async () => {
   }
   page.ace.edit('editor').setValue(code + '\n', -1);
   submit.scrollIntoView({ block: 'center' });
+
+  // 提出ボタンが押されたら、移動先のページで結果を待つ
+  const [port, key] = job ? [job.port, job.key] : (params.get('f8watch') ?? '').split('.');
+  if (port) {
+    const contest = location.pathname.split('/')[2];
+    submit.addEventListener('click', () => {
+      sessionStorage.setItem(WATCH_KEY, JSON.stringify({ contest, task, port: Number(port), key, time: Date.now() }));
+    });
+  }
 
   const current = `${task}:${hash}`;
   if (localStorage.getItem(LAST_KEY) === current) {
