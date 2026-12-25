@@ -1,9 +1,13 @@
-"""自己支援（愚直比較・経過時間・復習）のテスト。ネットワークは使わない"""
+"""自己支援（愚直比較・確認項目・復習）のテスト。ネットワークは使わない"""
 import contextlib
 import io
 import json
 import shutil
 import sys
+import threading
+import unittest
+import urllib.error
+import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
@@ -12,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_guard import SAT, Base, contest, jst  # noqa: E402
 import review  # noqa: E402
 import stress  # noqa: E402
+import submitter  # noqa: E402
 import track  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -85,11 +90,7 @@ class Stress(Base):
 class Track(Base):
     def setUp(self):
         super().setUp()
-        (self.root / "config.ini").write_text("[timer]\nc = 30\ndefault = 40\n")
         self.set_time()
-        p = mock.patch.object(track.subprocess, "Popen")
-        self.popen = p.start()
-        self.addCleanup(p.stop)
 
     def log(self, text, event, task):
         self.clock = jst(text)
@@ -102,31 +103,59 @@ class Track(Base):
         total = track.spent(track.read_log("abc490"), jst(f"{SAT} 23:30"), track.contest_span("abc490"))
         self.assertEqual({k[-1]: v.total_seconds() / 60 for k, v in total.items()}, {"a": 6, "c": 84, "b": 10})
 
-    def test_silent_during_contest_by_default(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        self.popen.assert_not_called()
+    def test_checklist(self):
+        def shown(task):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                track.cmd_after_test(f"abc490_{task}", 0)
+            return out.getvalue()
         self.clock = jst(f"{SAT} 21:40")
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            track.cmd_after_test("abc490_c", 0)
-        self.assertEqual(out.getvalue(), "")
-        (self.root / "config.ini").write_text("[during_contest]\ntimer = on\nchecklist = on\n[timer]\nc = 30\n")
-        with contextlib.redirect_stdout(out):
-            track.cmd_after_test("abc490_c", 0)
-        self.assertIn("経過 40分 / 目安 30分", out.getvalue())
-        self.assertIn("オーバーフロー", out.getvalue())
+        self.assertEqual(shown("c"), "")  # off ならコンテスト中は表示しない
+        (self.root / "config.ini").write_text("[during_contest]\nchecklist = on\n")
+        self.assertIn("計算量", shown("c"))
+        for task in "ab":
+            self.assertNotIn("計算量", shown(task))
+            self.assertIn("オーバーフロー", shown(task))
 
-    def test_practice_session_is_separate(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        self.log("2026-12-28 10:00", "open", "c")
-        self.log("2026-12-28 20:00", "open", "c")
-        self.assertEqual(track.minutes_now("abc490", "abc490_c", jst("2026-12-28 20:12")), 12)
 
-    def test_notice_once_per_limit(self):
-        self.log(f"{SAT} 21:00", "open", "c")
-        told = {}
-        got = [bool(track.due_notice("abc490", jst(f"{SAT} {t}"), told)) for t in ("21:29", "21:30", "21:31", "22:00")]
-        self.assertEqual(got, [False, True, False, True])
+class Verdict(unittest.TestCase):
+    """ジャッジの結果を待つ側。偽のタブから結果を送る"""
+
+    def setUp(self):
+        self.reports = []
+        self.server = submitter.open_verdict_server("k1", self.reports)
+        self.addCleanup(self.server.server_close)
+
+    def send(self, header="1", **report):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.server.server_address[1]}/verdict",
+                                     json.dumps(report).encode(), {"X-F8-Submit": header})
+        try:
+            return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=5).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def wait(self, send, sec=5):
+        out, codes = io.StringIO(), []
+        tab = threading.Thread(target=lambda: codes.extend(send()))
+        tab.start()
+        with contextlib.redirect_stdout(out), mock.patch.object(submitter.sys, "stdin", None):
+            submitter.wait_verdict(self.server, self.reports, "abc490_c", sec)
+        tab.join()
+        return codes, out.getvalue()
+
+    def test_result(self):
+        codes, out = self.wait(lambda: [
+            self.send(key="old", verdict="WA", final=True),               # 前の提出を見ているタブ
+            self.send(key="k1", verdict="AC", final=True, header="x"),    # 他のWebサイトなど
+            self.send(key="k1", verdict="3/25", final=False),
+            self.send(key="k1", verdict="AC", detail="12 ms", final=True)])
+        self.assertEqual(codes, [410, 403, 200, 200])
+        self.assertIn("C 問題: \033[32mAC\033[0m  12 ms", out)
+        self.assertNotIn("WA", out)
+
+    def test_rejected_and_silent(self):
+        self.assertIn("受け付けられなかった", self.wait(lambda: [self.send(key="k1", verdict="", final=True)])[1])
+        self.assertIn("確認できませんでした", self.wait(lambda: [], sec=0.1)[1])
 
 
 class Review(Base):

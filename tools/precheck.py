@@ -4,10 +4,12 @@
   precheck.py begin <ファイル> <問題ID>     test_runner.sh がコンパイル前に呼ぶ（その時点の内容を記録）
   precheck.py end   <問題ID> <終了コード>   test_runner.sh がサンプル実行後に呼ぶ
   precheck.py check <ファイル> <問題ID>     submit.sh が呼ぶ（終了コード 3 = 止める）
+  precheck.py auto  <ファイル> <問題ID>     F4 からの自動提出で submit.sh が呼ぶ（同上）
 """
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -106,12 +108,75 @@ def cmd_end(task, rc):
     return 0
 
 
+def sent_hashes(task):
+    try:
+        return json.loads((contest.STATE_DIR / "sent" / f"{task}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def mark_sent(task, code):
+    """提出に進めた内容を、送る前に覚えておく（途中で止めても、F4 で二重に提出しないように）"""
+    hashes = [h for h in sent_hashes(task) if h != digest(code)]
+    contest.write_json(contest.STATE_DIR / "sent" / f"{task}.json", [*hashes, digest(code)])
+
+
+def committed(path):
+    """git に入っている内容のままか（過去の解答を試しただけで、提出し直さないように）"""
+    path = Path(path).resolve()
+    def git(*args):
+        return subprocess.run(["git", "-C", str(path.parent), *args, "--", path.name],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    try:
+        return git("ls-files", "--error-unmatch") == 0 and git("diff", "--quiet", "HEAD") == 0
+    except OSError:
+        return False
+
+
+def wait_enter():
+    """空の Enter だけを提出とみなす（F4 / F6 を押したときに入る文字では提出しない）"""
+    try:
+        import termios
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)  # テスト中に押したキーを捨てる
+    except (ImportError, OSError, ValueError, termios.error):
+        pass
+    try:
+        return input("Enter で提出 / Ctrl+C でやめる: ") == ""
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+
+
+def cmd_auto(path, task):
+    """F4 からの自動提出。確認の押し直しは受け付けず、F8 に任せる"""
+    if contest.config().get("submit", "after_test", fallback="off").strip().lower() != "on":
+        return STOP
+    code, problems = find_problems(path, task, contest.now())
+    if digest(code) in sent_hashes(task):
+        problems.append("同じ内容を一度提出に進めている")
+    elif committed(path):
+        problems.append("commit 済みの解答から変わっていない")
+    if problems:
+        print(f"\033[33m自動では提出しません: {' / '.join(problems)}。提出するなら F8\033[0m")
+        return STOP
+    if task.split("_")[1] not in ("a", "b"):  # C からは、確認項目を見てから提出する
+        if not wait_enter():
+            print("提出をやめました。提出するなら F8")
+            return STOP
+        if digest(normalize(path)) != digest(code) or digest(code) in sent_hashes(task):
+            print("待っている間に、内容が変わったか F8 で提出に進んだので、提出しません")
+            return STOP
+    mark_sent(task, code)
+    return 0
+
+
 def cmd_check(path, task):
     t = contest.now()
     code, problems = find_problems(path, task, t)
     pending = contest.STATE_DIR / "pending" / f"{task}.json"
     if not problems:
         pending.unlink(missing_ok=True)
+        mark_sent(task, code)
         return 0
     try:
         old = json.loads(pending.read_text(encoding="utf-8"))
@@ -122,6 +187,7 @@ def cmd_check(path, task):
         confirmed = False
     if confirmed:
         pending.unlink(missing_ok=True)
+        mark_sent(task, code)
         print(f"警告を確認済みとして提出します: {' / '.join(problems)}")
         return 0
     contest.write_json(pending, {"hash": digest(code), "problems": problems, "at": t.isoformat()})
@@ -130,7 +196,7 @@ def cmd_check(path, task):
 
 
 if __name__ == "__main__":
-    commands = {"begin": cmd_begin, "end": cmd_end, "check": cmd_check}
+    commands = {"begin": cmd_begin, "end": cmd_end, "check": cmd_check, "auto": cmd_auto}
     if len(sys.argv) == 4 and sys.argv[1] in commands:
         sys.exit(commands[sys.argv[1]](*sys.argv[2:]))
     print(__doc__, file=sys.stderr)
