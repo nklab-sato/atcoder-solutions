@@ -1,4 +1,4 @@
-"""自己支援（愚直比較・確認項目・復習）のテスト。ネットワークは使わない"""
+"""自己支援（愚直比較・提出の結果・復習）のテスト。ネットワークは使わない"""
 import contextlib
 import io
 import json
@@ -102,20 +102,6 @@ class Track(Base):
             self.log(f"{SAT} {t}", e, p)
         total = track.spent(track.read_log("abc490"), jst(f"{SAT} 23:30"), track.contest_span("abc490"))
         self.assertEqual({k[-1]: v.total_seconds() / 60 for k, v in total.items()}, {"a": 6, "c": 84, "b": 10})
-
-    def test_checklist(self):
-        def shown(task):
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                track.cmd_after_test(f"abc490_{task}", 0)
-            return out.getvalue()
-        self.clock = jst(f"{SAT} 21:40")
-        self.assertEqual(shown("c"), "")  # off ならコンテスト中は表示しない
-        (self.root / "config.ini").write_text("[during_contest]\nchecklist = on\n")
-        self.assertIn("計算量", shown("c"))
-        for task in "ab":
-            self.assertNotIn("計算量", shown(task))
-            self.assertIn("オーバーフロー", shown(task))
 
 
 class Verdict(unittest.TestCase):

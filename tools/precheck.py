@@ -143,6 +143,14 @@ def committed(path):
         return False
 
 
+CHECKLIST = (
+    "制約と計算量: N の上限で何回ループするか（10^8 を超えないか）",
+    "オーバーフロー: 掛け算と合計は ll か",
+    "N=1 や最小の入力で正しく動くか",
+    "添字の範囲: 0 未満や N 以上を読まないか",
+)
+
+
 def wait_enter():
     """空の Enter だけを提出とみなす（F4 / F6 を押したときに入る文字では提出しない）"""
     try:
@@ -150,6 +158,8 @@ def wait_enter():
         termios.tcflush(sys.stdin, termios.TCIFLUSH)  # テスト中に押したキーを捨てる
     except (ImportError, OSError, ValueError, termios.error):
         pass
+    if contest.allowed("checklist"):
+        print("提出前の確認:", *(f"  - {item}" for item in CHECKLIST), sep="\n")
     try:
         return input("Enter で提出 / Ctrl+C でやめる: ") == ""
     except (EOFError, KeyboardInterrupt):
