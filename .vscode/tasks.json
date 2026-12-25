@@ -64,6 +64,14 @@
         "problemMatcher": []
         },
         {
+            "label": "AtCoder: 愚直解と比べる",
+            "type": "shell",
+            "command": "${workspaceFolder}/stress.sh",
+            "args": ["${file}"],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+            "problemMatcher": []
+        },
+        {
             "label": "ABC環境セットアップ",
             "type": "shell",
             "command": "${workspaceFolder}/setup.sh",

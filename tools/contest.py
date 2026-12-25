@@ -9,6 +9,7 @@
   python3 tools/contest.py install-user-hook      どのフォルダで起動しても効く hook を入れる
   python3 tools/contest.py uninstall-user-hook    それを外す
 """
+import configparser
 import json
 import os
 import re
@@ -33,6 +34,18 @@ def now():
 
 def fmt(t):
     return t.astimezone(JST).strftime("%m/%d %H:%M")
+
+
+def config():
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.read(ROOT / "config.ini", encoding="utf-8")
+    return ini
+
+
+def allowed(key):
+    """config.ini の [during_contest] が off の道具は、Claude Code を止める間は使わない"""
+    on = config().get("during_contest", key, fallback="off").strip().lower() == "on"
+    return on or not judge(load_state(), now())[1]
 
 
 # ---- 保存 ----------------------------------------------------------------

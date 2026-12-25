@@ -30,8 +30,9 @@ esac
 URL="https://atcoder.jp/contests/${CONTEST_ID}/tasks/${TASK_ID}"
 
 # サンプルの結果を提出前チェック（submit.sh）のために記録する
+TOOLS_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools"
 record_result() {
-    python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/precheck.py" "$@" 2>/dev/null \
+    python3 "$TOOLS_DIR/precheck.py" "$@" 2>/dev/null \
         || echo "サンプルの結果を記録できませんでした。"
 }
 
@@ -49,6 +50,7 @@ if [ ! -d "$TEST_DIR" ]; then
 fi
 
 record_result begin "$FILE_PATH" "$TASK_ID"
+python3 "$TOOLS_DIR/track.py" log test "$TASK_ID" 2>/dev/null
 
 # コンパイル
 g++ -fdiagnostics-color=always -g "$FILE_PATH" -o "$OUT_PATH" -I "${WORKSPACE_DIR}/ac-library"
@@ -86,3 +88,6 @@ if [ $TEST_RESULT -ne 0 ]; then
     # [INFO] や [SUCCESS] などの不要な一行ログは除外し、実際のDiffやエラーメッセージだけを抽出
     grep -E -v '^\[INFO\]|^\[SUCCESS\] AC' "$LOG_FILE"
 fi
+
+# 経過時間と確認項目（config.ini で off のものは、コンテスト中は表示しない）
+python3 "$TOOLS_DIR/track.py" after-test "$TASK_ID" "$TEST_RESULT" 2>/dev/null

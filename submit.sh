@@ -119,6 +119,11 @@ if result["status"] == "open":
 sys.exit(14 if switched else 12)
 PY
 
+# 提出した時刻を記録する（復習の記録に使う）
+if [[ $rc -ne 13 ]]; then
+  python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/track.py" log submit "$task" "$rc" 2>/dev/null || true
+fi
+
 open_url() { powershell.exe -NoProfile -Command "Start-Process '$1'"; }
 case $rc in
   0) echo "結果: https://atcoder.jp/contests/${contest}/submissions/me" ;;

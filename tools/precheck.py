@@ -5,7 +5,6 @@
   precheck.py end   <問題ID> <終了コード>   test_runner.sh がサンプル実行後に呼ぶ
   precheck.py check <ファイル> <問題ID>     submit.sh が呼ぶ（終了コード 3 = 止める）
 """
-import configparser
 import hashlib
 import json
 import re
@@ -29,9 +28,7 @@ def digest(code):
 
 
 def reference_url():
-    ini = configparser.ConfigParser(interpolation=None)
-    ini.read(contest.ROOT / "config.ini", encoding="utf-8")
-    return ini.get("reference", "url", fallback="").strip()
+    return contest.config().get("reference", "url", fallback="").strip()
 
 
 def strip_comments(code):

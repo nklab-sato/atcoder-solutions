@@ -54,5 +54,8 @@ else
     fi
 fi
 
+# 問題を開いた時刻を記録する（経過時間と復習の記録に使う）
+python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/track.py" log open "$TASK_ID" 2>/dev/null
+
 # ターミナルへの出力
 echo -e "\033[4;34m$URL\033[0m"
