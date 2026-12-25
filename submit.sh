@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 使い方: submit.sh /home/stkpc/atcoder/ABC/489/D.cpp
+# 使い方: submit.sh ABC/489/D.cpp
 # 開いている問題のタブに渡して提出し、そのタブを提出一覧に切り替える。
 # その問題のタブがないときは別の AtCoder のタブから提出し、それもなければ提出ページを開く
 set -euo pipefail
@@ -22,6 +22,15 @@ code=$(tr -d '\r' < "$file")
 if [[ -z "$code" ]]; then
   echo "ファイルが空です: $file" >&2
   exit 1
+fi
+
+# 提出前チェック。問題があれば止まる（同じ内容のまま、もう一度実行すると提出する）
+check_rc=0
+python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/precheck.py" check "$file" "$task" || check_rc=$?
+if [[ $check_rc -eq 3 ]]; then
+  exit 1
+elif [[ $check_rc -ne 0 ]]; then
+  echo "提出前チェックを実行できませんでした。チェックなしで続けます。" >&2
 fi
 
 # ブラウザ側で「クリップボードの中身がこのファイルか」を照合するためのハッシュ

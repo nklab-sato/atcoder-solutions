@@ -29,6 +29,12 @@ case "${CONTEST_TYPE^^}" in
 esac
 URL="https://atcoder.jp/contests/${CONTEST_ID}/tasks/${TASK_ID}"
 
+# サンプルの結果を提出前チェック（submit.sh）のために記録する
+record_result() {
+    python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/tools/precheck.py" "$@" 2>/dev/null \
+        || echo "サンプルの結果を記録できませんでした。"
+}
+
 # サンプルケースは /tmp の中に問題IDごとに作成する
 TEST_DIR="/tmp/test_${TASK_ID}"
 OUT_PATH="/tmp/${FILENAME_NOEXT}.out"
@@ -41,6 +47,8 @@ if [ ! -d "$TEST_DIR" ]; then
         exit 1
     fi
 fi
+
+record_result begin "$FILE_PATH" "$TASK_ID"
 
 # コンパイル
 g++ -fdiagnostics-color=always -g "$FILE_PATH" -o "$OUT_PATH" -I "${WORKSPACE_DIR}/ac-library"
@@ -55,6 +63,7 @@ LOG_FILE="/tmp/oj_test_last.log"
 # --ignore-spaces-and-newlines を追加して末尾の空白/改行を無視
 oj t -c "$OUT_PATH" -d "$TEST_DIR" --ignore-spaces-and-newlines > "$LOG_FILE" 2>&1
 TEST_RESULT=$?
+record_result end "$TASK_ID" "$TEST_RESULT"
 
 # 1行サマリーの表示
 cat "$LOG_FILE" | awk -v cnum="${CONTEST_TYPE}${CONTEST_NUM}" -v pnum="$FILENAME_NOEXT" '
