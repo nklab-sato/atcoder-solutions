@@ -268,8 +268,7 @@ def check_published():
 
 def show_rules():
     ini = contest.config()
-    names = {"ai_notes": "AIが書いた説明文（チートシートの文章）を読むこと", "stress": "愚直解との比較",
-             "checklist": "提出前の確認項目"}
+    names = {"ai_notes": "AIが書いた説明文（チートシートの文章）を読むこと", "stress": "愚直解との比較"}
     off = [v for k, v in names.items() if ini.get("during_contest", k, fallback="off").strip().lower() != "on"]
     if off:
         print("\nコンテスト中は使わないもの（config.ini で off）:")

@@ -282,22 +282,6 @@ class PreSubmit(Base):
         (self.root / ".contest/sent/abc490_c.json").unlink()
         self.assertEqual(auto(f8), 3)                       # 待つ間に F8 で提出した
 
-    def test_checklist_only_before_enter(self):
-        def shown():
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), mock.patch("builtins.input", return_value=""):
-                self.assertTrue(precheck.wait_enter())
-            return out.getvalue()
-        self.assertEqual(shown(), "")                       # off ならコンテスト中は表示しない
-        with open(self.root / "config.ini", "a") as f:
-            f.write("[during_contest]\nchecklist = on\n[submit]\nafter_test = on\n")
-        self.assertIn("計算量", shown())
-        self.tested()
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(precheck.cmd_auto(self.file, "abc490_a"), 0)
-        self.assertEqual(out.getvalue(), "")                # A と B はすぐ提出する
-
     def test_auto_skips_committed(self):
         def git(*a):
             subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.com",
