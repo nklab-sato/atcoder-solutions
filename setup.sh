@@ -22,7 +22,7 @@ if [[ "$ARG_LOWER" =~ ^past([0-9]+)$ ]]; then
 elif [[ "$ARG_LOWER" =~ ^(abc)?([0-9]+)$ ]]; then
     CONTEST_TYPE="ABC"
     CONTEST_NUM="${BASH_REMATCH[2]}"
-    PROBS=(A B C)
+    PROBS=(A B C D)
 else
     usage
 fi
