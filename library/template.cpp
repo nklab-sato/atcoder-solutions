@@ -61,7 +61,6 @@ struct FastIO {
 int main() {
   int n;
   cin >> n;
-
   cout << n << el;
   return 0;
 }
